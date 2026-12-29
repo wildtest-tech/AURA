@@ -1,0 +1,64 @@
+name: Build AURA Android APK
+
+on:
+  push:
+    branches: [master, main]
+    paths:
+      - "android/**"
+      - ".github/workflows/build-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Build Debug APK
+        working-directory: android
+        run: gradle assembleDebug --no-daemon
+
+      - name: Rename APK
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk AURA-v1.0.0.apk
+          ls -lh AURA-v1.0.0.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AURA-v1.0.0-apk
+          path: AURA-v1.0.0.apk
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: AURA v1.0.0 (Android APK)
+          body: |
+            Installable Android APK for **AURA**, your voice-first mobile AI assistant.
+
+            ### Included in v1.0.0
+            - Holographic dark UI with reactive orbital ring & custom AI portrait
+            - Native Android voice input (`SpeechRecognizer`) & spoken replies (`TextToSpeech`)
+            - Offline-ready commands: time, date, battery, alarms, timers, reminders, dialer, SMS drafts, calculator, and personal memory
+            - Optional BYO API key in Settings (**OpenAI**, **Gemini**, or **OpenRouter**) for full LLM reasoning with injected memory
+
+            *Note: Signed debug APK for sideloading. Enable "Install unknown apps" on your Android device to install.*
+          files: AURA-v1.0.0.apk
+          draft: false
+          prerelease: false
